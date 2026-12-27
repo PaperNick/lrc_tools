@@ -144,6 +144,23 @@ class TestEmbed:
         assert KNOWN_TYPES["no_lyrics"] in run("inspect", str(mp3)).stdout
         assert KNOWN_TYPES["timed"] in run("inspect", str(output)).stdout
 
+    def test_in_place_and_output_are_mutually_exclusive(self):
+        mp3 = clean_mp3()
+        output = WORKDIR / "tagged.mp3"
+        result = run(
+            "embed",
+            str(mp3),
+            str(TIMED_LRC),
+            "--in-place",
+            "--output",
+            str(output),
+            check=False,
+        )
+        assert result.returncode != 0
+        assert "not allowed with" in result.stderr
+        assert not output.exists()
+        assert KNOWN_TYPES["no_lyrics"] in run("inspect", str(mp3)).stdout
+
     def test_lang_override(self):
         mp3 = clean_mp3()
         result = embed_inplace(mp3, PLAIN_LRC, "--lang", "kor")
@@ -189,6 +206,20 @@ class TestEmbed:
         stdout = run("inspect", str(mp3)).stdout
         assert KNOWN_TYPES["timed"] in stdout
         assert KNOWN_TYPES["plain"] not in stdout
+
+    def test_no_timed_and_no_plain_are_mutually_exclusive(self):
+        mp3 = clean_mp3()
+        result = run(
+            "embed",
+            str(mp3),
+            str(TIMED_LRC),
+            "--no-timed",
+            "--no-plain",
+            check=False,
+        )
+        assert result.returncode != 0
+        assert "not allowed with" in result.stderr
+        assert KNOWN_TYPES["no_lyrics"] in run("inspect", str(mp3)).stdout
 
     def test_dry_run_does_not_modify(self):
         mp3 = clean_mp3()
@@ -339,6 +370,14 @@ class TestClean:
         mp3 = clean_mp3()
         result = run("clean", str(mp3), "-y", check=False)
         assert ("Nothing to remove" in result.stdout) or (result.returncode == 0)
+
+    def test_timed_only_and_plain_only_are_mutually_exclusive(self):
+        mp3 = clean_mp3()
+        embed_inplace(mp3, TIMED_LRC)
+        result = run("clean", str(mp3), "--timed-only", "--plain-only", check=False)
+        assert result.returncode != 0
+        assert "not allowed with" in result.stderr
+        assert KNOWN_TYPES["timed_plus_plain"] in run("inspect", str(mp3)).stdout
 
 
 class TestCompletions:

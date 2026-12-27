@@ -61,12 +61,13 @@ def confirm_action(description: str) -> bool:
 
 def build_parser(subparser) -> None:
     subparser.add_argument("mp3_file", nargs="?", help="MP3 file to clean lyric metadata from")
-    subparser.add_argument(
+    lyrics_group = subparser.add_mutually_exclusive_group()
+    lyrics_group.add_argument(
         "--timed-only",
         action="store_true",
         help="Only remove timed lyrics (SYLT), keep plain (USLT)",
     )
-    subparser.add_argument(
+    lyrics_group.add_argument(
         "--plain-only",
         action="store_true",
         help="Only remove plain lyrics (USLT), keep timed (SYLT)",
@@ -89,10 +90,6 @@ def main() -> None:
 
     if not args.mp3_file:
         parser.print_help()
-        sys.exit(1)
-
-    if args.timed_only and args.plain_only:
-        print("Error: Both --timed-only and --plain-only specified, nothing would be removed.")
         sys.exit(1)
 
     mp3_path = Path(args.mp3_file)

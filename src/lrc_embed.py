@@ -191,10 +191,12 @@ def build_parser(subparser) -> None:
         "--lang",
         help=f"2-letter ISO 639-1 or 3-letter ISO 639-2 language code (auto-detected from filename, fallback '{FALLBACK_LANG3}')",
     )
-    subparser.add_argument("--no-timed", action="store_true", help="Skip embedding timed lyrics (SYLT)")
-    subparser.add_argument("--no-plain", action="store_true", help="Skip embedding plain lyrics (USLT)")
-    subparser.add_argument("--output", "-o", help='Output file path (default: "source (lyrics).mp3")')
-    subparser.add_argument(
+    lyrics_group = subparser.add_mutually_exclusive_group()
+    lyrics_group.add_argument("--no-timed", action="store_true", help="Skip embedding timed lyrics (SYLT)")
+    lyrics_group.add_argument("--no-plain", action="store_true", help="Skip embedding plain lyrics (USLT)")
+    target_group = subparser.add_mutually_exclusive_group()
+    target_group.add_argument("--output", "-o", help='Output file path (default: "source (lyrics).mp3")')
+    target_group.add_argument(
         "--in-place",
         action="store_true",
         help="Modify original MP3 directly instead of creating a copy",
@@ -216,10 +218,6 @@ def main() -> None:
 
     if not args.mp3_file:
         parser.print_help()
-        sys.exit(1)
-
-    if args.no_timed and args.no_plain:
-        print("Error: Both --no-timed and --no-plain specified. Nothing to do.")
         sys.exit(1)
 
     mp3_path = Path(args.mp3_file)
